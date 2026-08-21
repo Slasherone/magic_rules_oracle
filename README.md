@@ -237,7 +237,7 @@ O assistente **não recomenda decks ou estratégias**, **não interpreta regras 
 
 ### Pré-requisitos
 
-- Python 3.10+ (o código usa sintaxe `str | Path`)
+- Python 3.10+ (o código usa sintaxe `str | Path`) — compatível com Linux, incluindo ARM64
 - Uma conta [Groq](https://groq.com) com API key
 - O diretório `vectorstore/` presente no projeto (já incluído, gerado pelo pipeline de ingestão do projeto base; sem ele o `/api/ask` não funciona)
 
@@ -284,10 +284,14 @@ Na raiz do projeto:
 
 ```powershell
 cd backend
-python -m uvicorn main:app --reload
+python -m uvicorn main:app --host 0.0.0.0 --port 8000
 ```
 
 No startup, o `lifespan` carrega automaticamente o ChromaDB e a cadeia RAG. O log deve exibir `RAG chain loaded.`
+
+> Para desenvolvimento, acrescente a flag `--reload`. Em produção, execute sem ela.
+
+> Os caminhos de `data/`, `vectorstore/` e `frontend/` são resolvidos a partir da localização dos arquivos do projeto (`src/utils/config.py`), não do diretório corrente — o servidor funciona executado a partir da raiz ou por um serviço (systemd etc.) com qualquer `WorkingDirectory`.
 
 ### 6. Acessar a aplicação
 
@@ -307,6 +311,9 @@ Arquivo `.env` na raiz do projeto (carregado por `load_dotenv` em `backend/main.
 | Variável | Finalidade | Obrigatória |
 |---|---|---|
 | `GROQ_API_KEY` | Autenticação na API da Groq (LLM de resposta e reescrita de queries) | ✅ Sim |
+| `ALLOWED_ORIGINS` | Origens extras liberadas por CORS em produção (ex.: `https://app.dominio.com,https://www.dominio.com`). Localhost/127.0.0.1 em qualquer porta já é aceito sem configuração | ❌ Opcional |
+
+Em produção, defina `GROQ_API_KEY` diretamente como variável de ambiente do serviço. O arquivo `.env` é um fallback de conveniência para desenvolvimento local — variáveis de ambiente reais têm precedência.
 
 Nunca versione o `.env` nem publique chaves reais no código, README ou commits.
 
@@ -426,7 +433,7 @@ Limitações reais identificadas no código atual:
 - **Sem streaming**: a resposta chega completa ao final do processamento.
 - **Recusa por heurística**: `is_refusal()` depende de palavras-chave fixas, o que pode falhar em formulações diferentes.
 - **Sem histórico persistente**: a conversa vive apenas em memória no navegador.
-- **CORS aberto** (`allow_origins=["*"]`): adequado para uso local, exigiria restrição em produção.
+- **CORS configurável por variável de ambiente**: produção exige definir `ALLOWED_ORIGINS` com os domínios do frontend; localhost é aceito automaticamente para desenvolvimento.
 - **Dependência da extração de texto do PDF**: qualidade da resposta limitada pela ingestão realizada.
 - **Sem deploy público, CI ou containerização**.
 
@@ -444,7 +451,7 @@ Funcionalidades **não implementadas** — plano de evolução coerente com o pr
 - 📈 observabilidade e logs estruturados;
 - 💾 histórico persistente de conversas;
 - 🧪 suíte de testes automatizados (unitários e de integração da API);
-- ☁️ deploy público com CORS restrito e containerização;
+- ☁️ deploy público com containerização;
 - 📚 suporte a novas fontes oficiais (por exemplo, Gatherer/oráculo de cartas).
 
 ---

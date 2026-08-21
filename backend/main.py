@@ -1,3 +1,4 @@
+import os
 import sys
 from pathlib import Path
 
@@ -29,6 +30,12 @@ async def lifespan(app: FastAPI):
         vectorstore = load_vectorstore(VECTORSTORE_DIR)
         retriever = get_retriever(vectorstore, k=8)
         rag_chain = create_rag_chain(retriever, k=17)
+
+        if not os.getenv("GROQ_API_KEY"):
+            print(
+                "WARNING: GROQ_API_KEY não definida. "
+                "Defina a variável de ambiente GROQ_API_KEY — /api/ask falhará sem ela."
+            )
         print("RAG chain loaded.")
     else:
         print("WARNING: vectorstore not found. /api/ask will not work.")
@@ -37,10 +44,19 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="MTG Rules Oracle", version="0.1.0", lifespan=lifespan)
 
+# Produção: defina ALLOWED_ORIGINS (ex.: "https://app.dominio.com,https://www.dominio.com").
+# Local: qualquer porta de localhost/127.0.0.1 continua funcionando sem configuração.
+_allowed_origins = [
+    origin.strip().rstrip("/")
+    for origin in os.getenv("ALLOWED_ORIGINS", "").split(",")
+    if origin.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
+    allow_origins=_allowed_origins,
+    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
+    allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
 
