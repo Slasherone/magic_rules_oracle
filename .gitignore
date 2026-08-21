@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Segredos / ambiente
+.env
+
+# Artefatos de execução
+server.log
+*.log
+
+# Tooling local de IA
+.opencode/
+AGENTS.md
+
+# SO / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

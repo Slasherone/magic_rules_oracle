@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0d0d0d">
+    <meta name="description" content="Assistente de Regras de Magic: The Gathering com IA">
+    <title>MTG Rules Oracle</title>
+    <link rel="icon" type="image/png" href="/assets/icons/main_page_logo.png">
+    <link rel="stylesheet" href="/css/theme.css">
+    <link rel="stylesheet" href="/css/components.css">
+    <link rel="stylesheet" href="/css/responsive.css">
+</head>
+<body>
+    <div class="bg-overlay" aria-hidden="true"></div>
+
+    <button class="sidebar-toggle" id="sidebarToggle" aria-label="Abrir menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M3 12h18M3 6h18M3 18h18"/>
+        </svg>
+    </button>
+
+    <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
+
+    <div class="app" id="app">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <img src="/assets/icons/main_page_logo.png" alt="MTG Rules Oracle" class="sidebar-logo">
+                <div class="sidebar-brand">Regras Oracle</div>
+                <div class="sidebar-tagline">Assistente de Regras</div>
+            </div>
+
+            <div class="sidebar-section">
+                <div class="sidebar-title">Perguntas sugeridas</div>
+                <div class="sidebar-questions" id="sidebarQuestions"></div>
+            </div>
+
+            <div class="sidebar-section">
+                <div class="sidebar-title">Sobre</div>
+                <div class="sidebar-about">
+                    <p>Assistente de regras de <strong>Magic: The Gathering</strong> baseado em RAG. Respostas fundamentadas exclusivamente nas <strong>Regras Oficiais</strong> (2026-08-07).</p>
+                    <ul class="about-list">
+                        <li>Conhecimento restrito ao PDF oficial</li>
+                        <li>Não recomenda decks ou estratégias</li>
+                        <li>Não interpreta regras ambíguas</li>
+                        <li>Limitado pela extração de texto do PDF</li>
+                    </ul>
+                    <a href="https://media.wizards.com/2026/downloads/MagicCompRules%2020260807.pdf" target="_blank" rel="noopener">Regras Oficiais 2026-08-07 &nearr;</a>
+                </div>
+            </div>
+
+            <div class="sidebar-footer">
+                <button class="clear-btn" id="clearBtn" aria-label="Limpar conversa">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                        <path d="M3 6h18M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2"/>
+                    </svg>
+                    Limpar conversa
+                </button>
+            </div>
+        </aside>
+
+        <div class="main">
+            <header class="main-header">
+                <h1>MTG Rules Oracle</h1>
+                <p class="subtitle">Assistente de Regras com Inteligencia Artificial</p>
+            </header>
+
+            <main class="chat-area" id="chatArea">
+                <div class="chat-inner">
+                    <section class="welcome" id="welcome">
+                        <div class="welcome-icon" aria-hidden="true">&#x2694;&#xFE0F;</div>
+                        <h2>Bem-vindo ao MTG Rules Oracle</h2>
+                        <p class="welcome-desc">Faça uma pergunta sobre as regras oficiais de Magic: The Gathering. O assistente responde usando exclusivamente as Regras Oficiais.</p>
+                        <div class="welcome-divider" aria-hidden="true"></div>
+                        <div class="welcome-section-title">Perguntas sugeridas</div>
+                        <div class="suggested-grid" id="suggestedGrid"></div>
+                    </section>
+
+                    <div class="messages" id="messages"></div>
+                </div>
+            </main>
+
+            <div class="input-area">
+                <div class="input-wrapper">
+                    <input type="text" id="questionInput" placeholder="Faça sua pergunta sobre as regras..." autocomplete="off" aria-label="Pergunta">
+                    <button class="send-btn" id="sendBtn" type="button" aria-label="Enviar pergunta">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/api.js"></script>
+    <script src="/js/markdown.js"></script>
+    <script src="/js/ui.js"></script>
+    <script src="/js/app.js"></script>
+</body>
+</html>

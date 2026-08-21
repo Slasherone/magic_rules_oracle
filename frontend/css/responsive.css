@@ -1,0 +1,153 @@
+/* ═══════════════════════════════════════════════════
+   MTG Rules Oracle — Responsive
+   ═══════════════════════════════════════════════════ */
+
+/* ── Mobile: < 768px ── */
+
+@media (max-width: 767px) {
+    .sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        z-index: 50;
+        transform: translateX(-100%);
+        transition: transform var(--t-normal);
+        box-shadow: none;
+    }
+
+    .sidebar.open {
+        transform: translateX(0);
+        box-shadow: var(--shadow-elevated);
+    }
+
+    .sidebar-toggle {
+        display: flex;
+    }
+
+    .sidebar-backdrop.visible {
+        display: block;
+        opacity: 1;
+    }
+
+    .main {
+        width: 100%;
+    }
+
+    .main-header {
+        padding: var(--space-lg) var(--space-lg) var(--space-md);
+        padding-left: 52px;
+    }
+
+    .main-header h1 {
+        font-size: 1.2rem;
+        letter-spacing: 2px;
+    }
+
+    .chat-inner {
+        padding: var(--space-lg) var(--space-lg) var(--space-2xl);
+    }
+
+    .welcome {
+        padding: var(--space-2xl) var(--space-sm);
+    }
+
+    .welcome h2 {
+        font-size: 1.2rem;
+    }
+
+    .suggested-grid {
+        grid-template-columns: 1fr;
+        gap: var(--space-xs);
+    }
+
+    .suggested-card {
+        padding: var(--space-md);
+        font-size: 0.8rem;
+    }
+
+    .message-user,
+    .message-assistant,
+    .message-error {
+        padding: var(--space-md) var(--space-lg);
+    }
+
+    .message-content {
+        font-size: 0.85rem;
+    }
+
+    .input-area {
+        padding: var(--space-sm) var(--space-md);
+    }
+
+    .input-wrapper {
+        padding: var(--space-xs) var(--space-xs) var(--space-xs) var(--space-md);
+    }
+
+    .input-wrapper input {
+        font-size: 0.85rem;
+    }
+
+    .source-card {
+        flex-wrap: wrap;
+    }
+
+    .source-page {
+        margin-left: 0;
+        width: 100%;
+        padding-left: calc(18px + var(--space-md));
+    }
+}
+
+/* ── Tablet: 768px - 1023px ── */
+
+@media (min-width: 768px) and (max-width: 1023px) {
+    .sidebar {
+        width: 240px;
+        min-width: 240px;
+    }
+
+    .sidebar-logo {
+        max-width: 140px;
+    }
+
+    .sidebar-question {
+        font-size: 0.75rem;
+        padding: var(--space-xs) var(--space-sm);
+    }
+
+    .main-header h1 {
+        font-size: 1.4rem;
+    }
+
+    .chat-inner {
+        padding: var(--space-xl) var(--space-lg) var(--space-3xl);
+    }
+}
+
+/* ── Desktop: >= 1024px ── */
+
+@media (min-width: 1024px) {
+    .main-header h1 {
+        font-size: 1.6rem;
+    }
+}
+
+/* ── Large Desktop: >= 1280px ── */
+
+@media (min-width: 1280px) {
+    .chat-inner {
+        padding: var(--space-2xl) var(--space-2xl) var(--space-3xl);
+    }
+}
+
+/* ── Reduced Motion ── */
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
