@@ -8,13 +8,13 @@
 
 ## 🚀 Acesso à aplicação
 
-Atualmente o projeto **não possui deploy público** e roda localmente:
+O projeto está implantado na **Oracle Cloud Infrastructure (OCI)** e disponível publicamente em:
 
 ```
-http://127.0.0.1:8000
+https://magic-rules.duckdns.org
 ```
 
-Após seguir as instruções da seção [💻 Como executar](#️-como-executar), a aplicação estará disponível nesse endereço.
+O acesso por HTTP é redirecionado automaticamente para HTTPS. Para execução local, siga as instruções da seção [💻 Como executar](#️-como-executar).
 
 ---
 
@@ -216,6 +216,9 @@ Assim, quando a informação necessária não está na base, o agente informa qu
 | **python-dotenv** | Carregamento de variáveis de ambiente |
 | **Pydantic** | Validação do corpo das requisições |
 | **HTML5 / CSS3 / JavaScript** | Frontend (sem frameworks) |
+| **Nginx** | Reverse proxy em produção |
+| **systemd** | Gerenciamento do serviço em produção (reinício automático, inicialização no boot) |
+| **Let's Encrypt / Certbot** | Certificado HTTPS |
 
 ---
 
@@ -244,7 +247,7 @@ O assistente **não recomenda decks ou estratégias**, **não interpreta regras 
 ### 1. Clonar o repositório
 
 ```powershell
-git clone <url-do-seu-repositorio>
+git clone https://github.com/Slasherone/magic_rules_oracle
 cd magic_rules_oracle
 ```
 
@@ -301,6 +304,36 @@ No startup, o `lifespan` carrega automaticamente o ChromaDB e a cadeia RAG. O lo
 > O frontend é servido pelo próprio FastAPI — não há processo separado nem build de frontend.
 
 > Se o `vectorstore/` estiver ausente, o servidor inicia normalmente, mas `/api/health` retorna `vectorstore_ready: false` e o `/api/ask` responde que o backend não foi inicializado.
+
+---
+
+## ☁️ Deploy e hospedagem
+
+A aplicação está implantada em uma máquina virtual **Ubuntu** na **Oracle Cloud Infrastructure (OCI)**, em execução contínua.
+
+| Componente | Descrição |
+|---|---|
+| **Servidor de aplicação** | FastAPI + Uvicorn |
+| **Serviço systemd** | `magic-rules.service`, com reinicialização automática em caso de falha e inicialização automática no boot da VM |
+| **Reverse proxy** | Nginx — recebe as requisições HTTP/HTTPS e as encaminha internamente para a aplicação |
+| **Certificado TLS** | Let's Encrypt via Certbot |
+| **Domínio** | [DuckDNS](https://www.duckdns.org/), apontando para a instância |
+
+Fluxo das requisições:
+
+```text
+INTERNET
+   ↓
+magic-rules.duckdns.org
+   ↓
+Nginx
+   ↓
+FastAPI
+   ↓
+Vectorstore / Groq
+```
+
+> O frontend é servido pelo próprio FastAPI; o Nginx atua apenas como reverse proxy.
 
 ---
 
@@ -435,7 +468,7 @@ Limitações reais identificadas no código atual:
 - **Sem histórico persistente**: a conversa vive apenas em memória no navegador.
 - **CORS configurável por variável de ambiente**: produção exige definir `ALLOWED_ORIGINS` com os domínios do frontend; localhost é aceito automaticamente para desenvolvimento.
 - **Dependência da extração de texto do PDF**: qualidade da resposta limitada pela ingestão realizada.
-- **Sem deploy público, CI ou containerização**.
+- **Sem CI ou containerização**.
 
 ---
 
@@ -451,14 +484,26 @@ Funcionalidades **não implementadas** — plano de evolução coerente com o pr
 - 📈 observabilidade e logs estruturados;
 - 💾 histórico persistente de conversas;
 - 🧪 suíte de testes automatizados (unitários e de integração da API);
-- ☁️ deploy público com containerização;
+- ☁️ containerização;
 - 📚 suporte a novas fontes oficiais (por exemplo, Gatherer/oráculo de cartas).
 
 ---
 
 ## 📸 Screenshots
 
-Não há capturas de tela incluídas no repositório. Capturas da interface (tela inicial, resposta fundamentada com fontes e estado de limite do conhecimento) podem ser adicionadas futuramente em um diretório `docs/images/` e referenciadas aqui.
+Capturas da interface em execução, incluídas no repositório em `docs/images/`.
+
+**Tela inicial**
+
+![Tela inicial do MTG Rules Oracle](docs/images/tela_inicial_app.png)
+
+**Resposta fundamentada — com fontes consultadas**
+
+![Exemplo de resposta fundamentada nas regras oficiais](docs/images/tela_pergunta_positivo.png)
+
+**Limite do conhecimento — pergunta fora do escopo do documento**
+
+![Exemplo de limite do conhecimento](docs/images/tela_pergunta_negativo.png)
 
 ---
 
