@@ -13,6 +13,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from src.utils.config import ENV_PATH, VECTORSTORE_DIR, FRONTEND_DIR
+from src.utils.text import strip_thinking, is_refusal
 
 load_dotenv(ENV_PATH)
 
@@ -89,8 +90,6 @@ def suggested():
 def ask(req: AskRequest):
     if rag_chain is None:
         return {"answer": "Backend não inicializado. Vector store ausente.", "is_refusal": True, "sources": []}
-
-    from src.utils.text import strip_thinking, is_refusal
 
     raw = rag_chain.invoke(req.question)
     answer = strip_thinking(raw)
