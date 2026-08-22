@@ -69,7 +69,8 @@ Funcionalidades implementadas no código atual:
 - 🗑️ limpeza da conversa;
 - 📱 layout responsivo com barra lateral retrátil;
 - ♿ suporte a `prefers-reduced-motion`, atributos ARIA e foco visível;
-- 🩺 endpoint de health check indicando se a base vetorial está pronta.
+- 🩺 endpoint de health check indicando se a base vetorial está pronta;
+- 🛠️ pipeline de ingestão reproduzível incluído no repositório (`backend/scripts/ingest_document.py`) para regerar o índice vetorial a partir do PDF oficial.
 
 ---
 
@@ -101,6 +102,7 @@ flowchart TD
 | Componente | Arquivo | Responsabilidade |
 |---|---|---|
 | API | `backend/main.py` | Endpoints REST, ciclo de vida, servir o frontend |
+| Ingestão | `backend/src/ingestion/`, `backend/scripts/ingest_document.py` | Pipeline offline: PDF → chunks → embeddings → ChromaDB |
 | Cadeia RAG | `backend/src/agent/chain.py` | Prompt de grounding, contexto e geração |
 | Query Rewriter | `backend/src/retrieval/query_rewriter.py` | Reescrita da pergunta em 3 queries em inglês |
 | Retriever | `backend/src/retrieval/retriever.py` | Carregamento do ChromaDB e busca por similaridade |
@@ -117,20 +119,34 @@ RAG significa **Retrieval-Augmented Generation** (Geração Aumentada por Recupe
 
 As regras oficiais estão armazenadas em `data/MagicCompRules_20260807.pdf`.
 
-O índice vetorial foi gerado pelo **pipeline de ingestão do projeto de origem** (`magic_rag_chatbot`), que serviu de base para este projeto — a origem do banco é verificável: os dois repositórios contêm vectorstores idênticos, com os mesmos **877 vetores**, mesmos metadados e mesmos conteúdos. O processo implementado em `src/ingestion/` do projeto de origem é:
+A ingestão é um **processo offline**, executado manualmente pelo script `backend/scripts/ingest_document.py`. Ela transforma o PDF no índice vetorial consultado pela aplicação — que nunca escreve no índice: em tempo de execução, o FastAPI apenas carrega o ChromaDB existente (`src/retrieval/retriever.py`).
 
-| Etapa | Implementação |
-|---|---|
-| **Carregamento** | `PyPDFLoader` (langchain-community + pypdf), página a página |
-| **Limpeza** | normalização de linhas e colapso de 3+ quebras em 2 |
-| **Divisão em chunks** | janelas de **1500 caracteres** com sobreposição de **200**, quebrando preferencialmente em fim de parágrafo (`\n\n`) |
-| **Metadados** | extração por regex dos números de seção (`100. General`) e sub-regras (`100.1.`) do texto; gravação de `page`, `source`, `section_number`, `section_title` e `rule_numbers` |
-| **Embeddings** | `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` (vetores de 384 dimensões) |
-| **Armazenamento** | `Chroma.from_documents()` com persistência em diretório |
+```mermaid
+flowchart LR
+    PDF[("📄 data/<br/>MagicCompRules_20260807.pdf")] --> LD["📥 Carregamento<br/>PyPDFLoader<br/>página a página"]
+    LD --> CL["🧹 Limpeza<br/>trim por linha<br/>colapso de 3+ quebras"]
+    CL --> CH["✂️ Chunking<br/>1500 chars / overlap 200<br/>quebra em parágrafo"]
+    CH --> MD["🏷️ Metadados<br/>page · source · section<br/>rule_numbers"]
+    MD --> EM["🧮 Embeddings<br/>paraphrase-multilingual-<br/>MiniLM-L12-v2 (384d)"]
+    EM --> VS[("🗄️ ChromaDB<br/>vectorstore/<br/>877 vetores")]
+```
+
+O processo implementado em `backend/src/ingestion/` é:
+
+| Etapa | Implementação | Arquivo |
+|---|---|---|
+| **Carregamento** | `PyPDFLoader` (langchain-community + pypdf), página a página | `src/ingestion/loader.py` |
+| **Limpeza** | normalização de linhas e colapso de 3+ quebras em 2 | `src/ingestion/loader.py` |
+| **Divisão em chunks** | janelas de **1500 caracteres** com sobreposição de **200**, quebrando preferencialmente em fim de parágrafo (`\n\n`) | `src/ingestion/chunker.py` |
+| **Metadados** | extração por regex dos números de seção (`100. General`) e sub-regras (`100.1.`) do texto; gravação de `page`, `source`, `section_number`, `section_title` e `rule_numbers` | `src/ingestion/chunker.py` |
+| **Embeddings** | `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2` (vetores de 384 dimensões) | `src/ingestion/pipeline.py` |
+| **Armazenamento** | `Chroma.from_documents()` com persistência em diretório | `src/ingestion/pipeline.py` |
 
 Resultado verificado no índice incluído neste projeto: coleção `langchain` com **877 chunks** do documento `MagicCompRules_20260807.pdf`.
 
-> O script de ingestão não faz parte deste repositório — ele pertence ao projeto base. Em tempo de consulta, este projeto apenas carrega o ChromaDB existente (`src/retrieval/retriever.py`) e utiliza os metadados gravados nos chunks (`page`, `rule_numbers`, `section_number`, `section_title`).
+> O pipeline foi portado do **projeto base** (`magic_rag_chatbot`), onde foi desenvolvido originalmente, e validado neste repositório: a nova execução reproduziu exatamente o índice original — mesmos **877 chunks**, com conteúdos e metadados idênticos. Em tempo de consulta, a aplicação utiliza os metadados gravados nos chunks (`page`, `rule_numbers`, `section_number`, `section_title`).
+
+> ⚠️ O ChromaDB **acumula** vetores em vez de substituir. Por segurança, o script recusa-se a executar quando o diretório de destino já contém um índice — para regenerar, aponte outro diretório (`--out`) ou remova o existente manualmente.
 
 ### 2. 🧮 Embeddings
 
@@ -230,7 +246,7 @@ A única fonte de conhecimento do assistente é:
 
 - 📄 Arquivo local: `data/MagicCompRules_20260807.pdf`
 - 🌐 Fonte oficial: [PDF das Regras Abrangentes 2026-08-07](https://media.wizards.com/2026/downloads/MagicCompRules%2020260807.pdf)
-- 🗄️ Índice vetorial pré-construído: `vectorstore/` (ChromaDB)
+- 🗄️ Índice vetorial pré-construído: `vectorstore/` (ChromaDB), regenerável pelo pipeline de ingestão incluído (`backend/scripts/ingest_document.py`)
 
 O assistente **não recomenda decks ou estratégias**, **não interpreta regras ambíguas** e está limitado à extração de texto do PDF.
 
@@ -242,7 +258,7 @@ O assistente **não recomenda decks ou estratégias**, **não interpreta regras 
 
 - Python 3.10+ (o código usa sintaxe `str | Path`) — compatível com Linux, incluindo ARM64
 - Uma conta [Groq](https://groq.com) com API key
-- O diretório `vectorstore/` presente no projeto (já incluído, gerado pelo pipeline de ingestão do projeto base; sem ele o `/api/ask` não funciona)
+- O diretório `vectorstore/` presente no projeto (já incluído no repositório; sem ele o `/api/ask` não funciona — para regerá-lo localmente, veja a etapa 7 de [Como executar](#-como-executar))
 
 ### 1. Clonar o repositório
 
@@ -304,6 +320,31 @@ No startup, o `lifespan` carrega automaticamente o ChromaDB e a cadeia RAG. O lo
 > O frontend é servido pelo próprio FastAPI — não há processo separado nem build de frontend.
 
 > Se o `vectorstore/` estiver ausente, o servidor inicia normalmente, mas `/api/health` retorna `vectorstore_ready: false` e o `/api/ask` responde que o backend não foi inicializado.
+
+### 7. (Opcional) Regenerar o índice vetorial
+
+O repositório já inclui um índice pronto em `vectorstore/`, portanto esta etapa **não é necessária** para executar a aplicação. Ela serve para reproduzir o pipeline de ingestão ou indexar outra versão do documento de regras:
+
+```powershell
+# A partir da raiz do projeto, com o ambiente virtual ativado
+cd backend
+
+# Gerar o índice no local padrão (vectorstore/, na raiz)
+python scripts\ingest_document.py
+
+# Gerar em um diretório alternativo
+python scripts\ingest_document.py --out C:\temp\vectorstore_novo
+
+# Indexar outro PDF (ex.: nova edição das regras)
+python scripts\ingest_document.py --pdf C:\temp\MagicCompRules_nova.pdf --out C:\temp\vectorstore_novo
+```
+
+Comportamento e proteções:
+
+- ⏱️ o processo roda localmente (embeddings sem API externa) e **não exige `GROQ_API_KEY`**;
+- 🛡️ por padrão grava em `vectorstore/`, na raiz do projeto — se esse diretório já contiver um índice, o script **aborta** com erro (o ChromaDB acumula duplicados em vez de substituir);
+- 🔁 para substituir o índice existente: gere em outro diretório (`--out`) e troque as pastas manualmente, ou remova o `vectorstore/` atual antes de executar;
+- ✅ parâmetros fixos do pipeline: chunks de 1500 caracteres com sobreposição de 200 → **877 chunks** para a edição `20260807` do documento.
 
 ---
 
@@ -417,6 +458,10 @@ magic_rules_oracle/
 │   ├── src/
 │   │   ├── agent/
 │   │   │   └── chain.py              # GROUNDING_PROMPT e cadeia RAG
+│   │   ├── ingestion/
+│   │   │   ├── loader.py             # PyPDFLoader + limpeza de texto
+│   │   │   ├── chunker.py            # Chunking com metadados de regras
+│   │   │   └── pipeline.py           # Pipeline completo de ingestão
 │   │   ├── retrieval/
 │   │   │   ├── query_rewriter.py     # Reescrita da pergunta em queries EN
 │   │   │   └── retriever.py          # ChromaDB + embeddings + retriever
@@ -424,6 +469,8 @@ magic_rules_oracle/
 │   │   │   ├── config.py             # Caminhos do projeto
 │   │   │   └── text.py               # strip_thinking() e is_refusal()
 │   │   └── __init__.py
+│   ├── scripts/
+│   │   └── ingest_document.py        # Script CLI de ingestão do PDF
 │   ├── main.py                       # App FastAPI, endpoints e static files
 │   └── requirements.txt
 ├── data/
@@ -443,7 +490,7 @@ magic_rules_oracle/
 │   │   └── app.js                    # Controlador da aplicação
 │   └── index.html
 ├── vectorstore/                      # ChromaDB pré-construído (~12,8 MB, 877 chunks)
-│                                     # gerado pelo pipeline de ingestão do projeto base
+│                                     # reproduzível via backend/scripts/ingest_document.py
 └── .env                              # GROQ_API_KEY (não versionar)
 ```
 
@@ -453,6 +500,8 @@ magic_rules_oracle/
 
 Não há testes automatizados neste projeto. A validação foi feita manualmente: execução local do servidor, uso dos endpoints via interface e verificação visual da UI.
 
+Para o pipeline de ingestão, a validação consistiu em executar o script portado em um diretório temporário e comparar o resultado com o índice original: os **877 chunks** gerados apresentaram conteúdos e metadados idênticos aos do `vectorstore/` incluído no repositório.
+
 > Sugestões de testes futuros na seção [🔮 Melhorias futuras](#-melhorias-futuras).
 
 ---
@@ -461,7 +510,6 @@ Não há testes automatizados neste projeto. A validação foi feita manualmente
 
 Limitações reais identificadas no código atual:
 
-- **Sem script de ingestão neste repositório**: o pipeline de indexação pertence ao projeto base (`magic_rag_chatbot`) e foi o responsável por gerar o `vectorstore/` incluído aqui. Regenerar o índice (por exemplo, com um PDF atualizado) exige executar a ingestão no projeto de origem ou portar o pipeline para este repositório.
 - **Fontes aproximadas**: o painel de fontes vem de uma segunda busca independente (com a pergunta original), podendo divergir dos trechos realmente usados no contexto da resposta.
 - **Sem streaming**: a resposta chega completa ao final do processamento.
 - **Recusa por heurística**: `is_refusal()` depende de palavras-chave fixas, o que pode falhar em formulações diferentes.
@@ -476,7 +524,6 @@ Limitações reais identificadas no código atual:
 
 Funcionalidades **não implementadas** — plano de evolução coerente com o projeto:
 
-- 🛠️ portar para este repositório o script de ingestão reproduzível (PDF → chunks → embeddings → ChromaDB), já existente no projeto base;
 - 🌊 streaming das respostas (Server-Sent Events/WebSocket);
 - 📊 avaliação automática das respostas e métricas de qualidade do RAG — o projeto base já contém uma suíte inicial (`scripts/evaluate.py` + conjunto de perguntas categorizadas com verificação de recusas esperadas) que pode ser aproveitada;
 - 🔀 técnicas avançadas de retrieval (reranking, busca híbrida);
